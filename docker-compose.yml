@@ -1,0 +1,74 @@
+# Snort RAG — Docker Compose
+#
+# API seule (mock LLM) :
+#   docker compose up --build api
+#
+# API + Ollama (LLM réel après pull des modèles) :
+#   docker compose --profile llm up --build
+#   docker compose --profile llm exec ollama ollama pull llama3.2
+#
+# API + Gradio + Ollama :
+#   docker compose --profile llm --profile ui up --build
+
+services:
+  api:
+    build: .
+    container_name: snort-rag-api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      # Sans profil llm : Ollama sur la machine hôte (si installé)
+      # Avec profil llm : définir OLLAMA_HOST=http://ollama:11434 dans .env
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results:ro
+    restart: unless-stopped
+    networks:
+      - snort-rag-net
+
+  gradio:
+    build: .
+    container_name: snort-rag-gradio
+    profiles:
+      - ui
+    ports:
+      - "${GRADIO_PORT:-7860}:7860"
+    environment:
+      GRADIO_SERVER_NAME: "0.0.0.0"
+      GRADIO_SERVER_PORT: "7860"
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    volumes:
+      - ./data:/app/data:ro
+      - ./results:/app/results:ro
+    command: ["python", "-m", "snort_rag.app_gradio"]
+    depends_on:
+      api:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    networks:
+      - snort-rag-net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: snort-rag-ollama
+    profiles:
+      - llm
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - snort-rag-net
+
+volumes:
+  ollama_models:
+
+networks:
+  snort-rag-net:
+    driver: bridge

@@ -89,6 +89,43 @@ pip install -e .
 
 Docker is required for the provided Snort 3 wrapper.
 
+## Docker (API + optional Ollama + Gradio)
+
+Prerequisites: [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
+
+### Quick start
+
+```bash
+# API only (mock LLM fallback if Ollama is not reachable)
+docker compose up --build api
+
+# API + Ollama container (real local LLMs after model pull)
+set OLLAMA_HOST=http://ollama:11434   # Windows CMD
+docker compose --profile llm up --build
+docker compose --profile llm exec ollama ollama pull llama3.2
+
+# API + Gradio + Ollama
+docker compose --profile llm --profile ui up --build
+```
+
+Windows helper scripts:
+
+```cmd
+scripts\docker-up.bat
+scripts\docker-pull-models.bat
+```
+
+| Service | URL |
+| --- | --- |
+| FastAPI | http://127.0.0.1:8000 |
+| Swagger | http://127.0.0.1:8000/docs |
+| Gradio (`ui` profile) | http://127.0.0.1:7860 |
+| Ollama (`llm` profile) | http://127.0.0.1:11434 |
+
+Copy `.env.docker.example` to `.env` to customize ports and `OLLAMA_HOST`.
+
+Docker files: `Dockerfile`, `docker-compose.yml`, `.dockerignore`.
+
 ## Reproducible Commands
 
 ### Run the main Devoir 3 evaluation

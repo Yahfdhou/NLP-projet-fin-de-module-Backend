@@ -99,3 +99,28 @@ class DatasetStatsResponse(BaseModel):
 class ResultsSummaryResponse(BaseModel):
     results_dir: str
     summary: dict[str, str]
+
+
+class LLMStatusResponse(BaseModel):
+    mock_available: bool
+    ollama: dict[str, Any]
+    supported_models: list[str]
+    recommended_default: str
+    setup_hint: str = ""
+
+
+class UploadPdfResponse(BaseModel):
+    file_name: str
+    chunks_added: int
+    total_kb_rows: int
+    first_chunk_preview: str
+
+
+class DatasetPreviewResponse(BaseModel):
+    total_rows: int
+    preview_rows: list[dict[str, Any]]
+
+
+class BenchmarkTablesResponse(BaseModel):
+    results_dir: str
+    tables: dict[str, list[dict[str, Any]]]
